@@ -1,0 +1,14 @@
+application:
+  name: "GNSS Simulation Lab"
+  version: "2.0.0"
+  mock_mode: true
+  gui_refresh_rate_ms: 500
+
+serial:
+  default_baud: 9600
+  baud_rates: [4800, 9600, 19200, 38400, 57600, 115200]
+
+map:
+  default_lat: 30.0444
+  default_lon: 31.2357
+  default_alt: 75.0

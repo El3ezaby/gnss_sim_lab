@@ -1,0 +1,29 @@
+flowchart TD
+    User[User]
+    Entry[main.py]
+    Window[MainWindow<br/>Tkinter]
+    SimTab[SimulatorTab<br/>Tab 1]
+    RxTab[ReceiverF9pTab<br/>Tab 2: GNSS receiver]
+    Map[LiveMapWidget]
+    Controller[SdrGnssController]
+    Serial[PySerial receiver port]
+    Decoder[NMEA decoder<br/>GGA / GLL / RMC / GSV]
+    SDRTools[Optional SDR CLI tools]
+    IQ[Runtime IQ generation]
+    Tiles[Online map tile services]
+    Legacy[Legacy PySide path<br/>AppController / SerialReceiver / NmeaParser / ReceiverTab]
+
+    User --> Window
+    Entry --> Window
+    Window --> SimTab
+    Window --> RxTab
+    SimTab <--> Controller
+    RxTab <--> Controller
+    RxTab --> Map
+    Map -. optional network tiles .-> Tiles
+    Controller --> Serial
+    Serial --> Decoder
+    Decoder --> Controller
+    Controller -. non-Dry-Run only .-> SDRTools
+    Controller --> IQ
+    Legacy -. not connected to active tabs .-> Controller

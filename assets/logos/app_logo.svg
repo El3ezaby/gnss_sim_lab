@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6feb"/>
+      <stop offset="1" stop-color="#0b3d91"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="56" fill="url(#g)"/>
+  <circle cx="60" cy="60" r="56" fill="none" stroke="#0b1f3a" stroke-width="2"/>
+  <g stroke="#e8eef3" stroke-width="3.2" fill="none" opacity="0.85">
+    <ellipse cx="60" cy="60" rx="44" ry="18"/>
+    <ellipse cx="60" cy="60" rx="44" ry="18" transform="rotate(60 60 60)"/>
+    <ellipse cx="60" cy="60" rx="44" ry="18" transform="rotate(120 60 60)"/>
+  </g>
+  <circle cx="60" cy="60" r="7" fill="#ffffff"/>
+  <g fill="#ffd166">
+    <path d="M60 12 L63 20 L57 20 Z"/>
+    <path d="M34 70 a26 26 0 0 1 10 -34 l2 6 a20 20 0 0 0 -7 26 Z"/>
+    <path d="M86 70 a26 26 0 0 0 -10 -34 l-2 6 a20 20 0 0 1 7 26 Z"/>
+  </g>
+  <text x="60" y="104" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif"
+        font-size="13" font-weight="700" fill="#e8eef3">TX·GNSS</text>
+</svg>
