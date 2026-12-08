@@ -31,7 +31,17 @@ flowchart TD
     SDRTools[Optional SDR CLI tools]
     IQ[Runtime IQ generation]
     Tiles[Online map tile services]
-    Legacy[Legacy PySide path<br/>AppController / SerialReceiver / NmeaParser / ReceiverTab]
+    subgraph Legacy[Legacy PySide path - unwired]
+        LegacyTab[ReceiverTab]
+        LegacyApp[AppController]
+        LegacySerial[SerialReceiver]
+        LegacyParser[NmeaParser]
+        LegacyMock[MockSimulator]
+        LegacyTab --> LegacyApp
+        LegacyApp --> LegacySerial
+        LegacyApp --> LegacyMock
+        LegacySerial --> LegacyParser
+    end
 
     User --> Window
     Entry --> Window
@@ -46,7 +56,6 @@ flowchart TD
     Decoder --> Controller
     Controller -. non-Dry-Run only .-> SDRTools
     Controller --> IQ
-    Legacy -. not connected to active tabs .-> Controller
 ```
 
 ## 3. Module responsibilities
