@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated GNSS IQ data
+/gps_l1.bin
+/sec_l1.bin
+/glonass_l1.bin
+/beidou_b1i.bin
+*.C8
+generated_files/
+
+# Local tooling
+.pytest_cache/
+.mypy_cache/
+.vscode/
+*.log
