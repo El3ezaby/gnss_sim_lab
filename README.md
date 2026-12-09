@@ -1,84 +1,98 @@
-# GNSS Simulation Lab
+# GNSS Simulation Lab v2.0
 
-GNSS Simulation Lab is a desktop application for configuring GNSS scenarios with
-SDR devices and monitoring a connected GNSS receiver. The active desktop UI is
-Tkinter-based:
+GNSS Simulation Lab is a desktop engineering application for configuring GNSS
+scenarios with software-defined radios (SDRs) and independently monitoring a
+serial GNSS receiver. The active desktop UI is Tkinter-based.
 
-- **Tab 1 - TX Signals, Gain & Map:** configure a target location and time, set
-  up two SDR slots, and monitor controller telemetry. Dry Run is enabled by
-  default.
-- **Tab 2 - ZED-F9P Auto-Decode & Map:** connect a serial GNSS receiver, decode
-  its NMEA stream, show fix information, and plot the received position.
+## Features
 
-The receiver tab works independently of the simulator tab. It requires a
-receiver that outputs supported NMEA sentences on a serial/USB port; use the
-port and baud rate configured on the receiver.
+### Tab 1 — TX Signals, Gain & Map
 
-## Documentation
+- Configure target latitude, longitude, altitude, and scenario duration.
+- Scan for HackRF and bladeRF devices using their vendor command-line tools;
+  device labels include the detected channel and, when available, serial
+  number. If no device is found, the UI currently supplies bladeRF placeholder
+  entries, which do not indicate that hardware is connected.
+- Configure two SDR slots, each with a constellation (GPS, GLONASS, or
+  BeiDou), enable state, gain, and auto-gain controls.
+- Generate IQ output for the constellations selected by enabled slots and view
+  scenario status and telemetry.
+- Dry Run is enabled by default. Disabling it can start external SDR
+  transmission tools; use that path only for lawful, authorized, shielded
+  laboratory testing.
 
-- [System overview and operating flow](docs/SYSTEM_OVERVIEW.md)
-- [Software Requirements Specification (SRS)](docs/SRS.md)
-- [Software architecture and file inventory](docs/SOFTWARE_ARCHITECTURE.md)
-- [Standalone Mermaid architecture diagram](docs/diagrams/software-architecture.mmd)
+### Tab 2 — ZED-F9P Auto-Decode & Map
+
+- Select a serial port and baud rate, then connect to a receiver that outputs
+  NMEA sentences.
+- Display decoded fix, position, time, constellation, satellite, and sentence
+  information and map the received position.
+
+### Tab 3 — UI & Ephemeris
+
+- Change the dark theme, background texture, and font-size offset.
+- Request an ephemeris refresh and see progress in a splash window.
 
 ## Requirements
 
-- Python 3.10 or later.
-- The packages listed in [requirements.txt](requirements.txt).
-- A working Tk installation (normally included with desktop Python).
-- Optional hardware: a supported serial GNSS receiver and, for hardware
-  transmission, compatible SDR hardware and its vendor command-line tools.
-- Network access is needed for online map tiles. The UI has fallback map
-  rendering when optional map libraries are unavailable.
+- Python 3.10 or later and a working Tkinter installation.
+- Dependencies listed in [requirements.txt](requirements.txt).
+- Optional: serial GNSS receiver, supported SDR hardware, and compatible
+  vendor command-line tools.
+- Network access for online map tiles and ephemeris downloads.
 
-## Install and run on Windows
+## Install and run
 
-From the project directory in PowerShell:
+### Windows (PowerShell)
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-$env:PYTHONPATH = "$PWD\src"
-python -m gnss_lab.main
-```
-
-If PowerShell prevents virtual-environment activation, run the interpreter
-directly instead:
-
-```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 $env:PYTHONPATH = "$PWD\src"
 .\.venv\Scripts\python.exe -m gnss_lab.main
 ```
 
-On Linux/macOS, `bash run.sh` sets `PYTHONPATH` and starts the app. It requires
-`python3` and an available Tk installation.
+### Linux/macOS
 
-## Receiver tab quick start
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+bash run.sh
+```
 
-1. Connect the receiver to the computer and determine its serial port and NMEA
-   baud rate.
-2. Open **2. ZED-F9P Auto-Decode & Map**, select the port and baud rate, then
-   choose **Connect & Auto-Decode**.
-3. When supported NMEA data arrives, inspect fix quality, constellation source,
-   satellite counts, coordinates, UTC time, and the latest sentence. A valid
-   position updates the live map.
-4. Choose **Disconnect** before removing or reconfiguring the receiver.
+The optional [setup_gnss_lab.sh](setup_gnss_lab.sh) is for Linux/macOS shells.
+Run it from an activated virtual environment to install Python dependencies
+and try to download current broadcast ephemeris data. It first tries the daily
+multi-GNSS CDDIS RINEX archive, then a GPS BRDC archive. CDDIS access may
+require Earthdata credentials; if both downloads fail, the script reports
+that and leaves setup usable without the downloaded file. Run it with
+`bash setup_gnss_lab.sh`.
 
-The serial receiver displays and decodes NMEA sentences. This project does not
-configure the receiver or guarantee a GNSS fix; acquisition depends on the
-receiver, antenna, sky view, and its own configuration.
+## Ephemeris and IQ data
 
-## Important implementation notes
+Ephemeris downloads are stored locally at
+`data/ephemeris/latest_brdc.rnx` and are excluded from Git. The setup script
+attempts a download during setup; the application does not automatically
+download ephemeris at startup. Use **3. UI & Ephemeris → Update Ephemeris
+(Splash)** to request a refresh while the application is open.
 
-- The transmitter controller can start external SDR command-line programs when
-  Dry Run is disabled. Radio transmission is not a harmless software-only
-  action: use only in a lawful, authorized, properly shielded test setup. Do not
-  transmit GNSS-like signals over the air in public or operational environments.
-- The checked-in `config/app.yaml` and the `AppController`/PySide receiver
-  modules are not the configuration/control path used by the active Tkinter
-  window. See the architecture document for these implementation boundaries.
-- IQ `.bin` files are generated data and are excluded from Git. The source
-  generator is `generate_iq_bins.py`; the SDR controller also has its own IQ
-  generation path.
+The controller prepares IQ output for the constellations enabled in the SDR
+slots. External simulator programs and suitable navigation data may be used
+when available; otherwise the internal fallback writes synthetic IQ samples.
+That fallback is not a validated, receiver-ready GNSS navigation simulation.
+Generated IQ files and caches are local runtime data and are excluded from Git.
+
+## Documentation
+
+- [System overview and operating flow](docs/SYSTEM_OVERVIEW.md)
+- [Software Requirements Specification](docs/SRS.md)
+- [Software architecture and file inventory](docs/SOFTWARE_ARCHITECTURE.md)
+- [Standalone Mermaid architecture diagram](docs/diagrams/software-architecture.mmd)
+
+## Operational safety
+
+The non-Dry-Run path can invoke SDR tools and transmit radio signals. Use it
+only with explicit authorization in a properly shielded laboratory, and comply
+with local radio regulations and institutional procedures. The application is
+not certified for safety-critical or operational navigation use.

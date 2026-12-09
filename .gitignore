@@ -11,6 +11,8 @@ venv/
 /beidou_b1i.bin
 *.C8
 generated_files/
+/data/iq_cache/
+/data/ephemeris/
 
 # Local tooling
 .pytest_cache/

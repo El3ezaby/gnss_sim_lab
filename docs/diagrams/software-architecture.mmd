@@ -4,8 +4,12 @@ flowchart TD
     Window[MainWindow<br/>Tkinter]
     SimTab[SimulatorTab<br/>Tab 1]
     RxTab[ReceiverF9pTab<br/>Tab 2: GNSS receiver]
+    Appearance[AppearanceTab<br/>Tab 3: theme and ephemeris]
     Map[LiveMapWidget]
     Controller[SdrGnssController]
+    Theme[Theme and texture settings]
+    Ephemeris[Daily broadcast ephemeris]
+    Setup[setup_gnss_lab.sh]
     Serial[PySerial receiver port]
     Decoder[NMEA decoder<br/>GGA / GLL / RMC / GSV]
     SDRTools[Optional SDR CLI tools]
@@ -27,8 +31,14 @@ flowchart TD
     Entry --> Window
     Window --> SimTab
     Window --> RxTab
+    Window --> Appearance
     SimTab <--> Controller
     RxTab <--> Controller
+    Appearance --> Theme
+    Appearance --> Controller
+    Setup -. initial download .-> Ephemeris
+    Controller -. manual refresh .-> Ephemeris
+    Ephemeris --> IQ
     RxTab --> Map
     Map -. optional network tiles .-> Tiles
     Controller --> Serial

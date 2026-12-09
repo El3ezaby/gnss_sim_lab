@@ -3,10 +3,11 @@
 ## 1. Architecture summary
 
 The working UI is a single-process Tkinter application. `MainWindow` creates
-the two tabs and a shared `SdrGnssController`. The controller owns SDR/scenario
-state and the second-tab receiver's serial reader/NMEA decoder. Background
-receiver reads call back to the receiver tab, which schedules widget updates on
-Tkinter's event loop.
+three tabs and a shared `SdrGnssController`. The controller owns SDR/scenario
+state, IQ/ephemeris operations, and the second-tab receiver's serial reader and
+NMEA decoder. Background receiver reads call back to the receiver tab, which
+schedules widget updates on Tkinter's event loop. The third tab applies UI
+appearance settings and starts ephemeris refreshes.
 
 An older PySide6 path also exists (`AppController`, `SerialReceiver`,
 `NmeaParser`, and `ReceiverTab`); it is not wired into the visible Tkinter tabs.
@@ -24,8 +25,12 @@ flowchart TD
     Window[MainWindow<br/>Tkinter]
     SimTab[SimulatorTab<br/>Tab 1]
     RxTab[ReceiverF9pTab<br/>Tab 2: GNSS receiver]
+    Appearance[AppearanceTab<br/>Tab 3: theme and ephemeris]
     Map[LiveMapWidget]
     Controller[SdrGnssController]
+    Theme[Theme and texture settings]
+    Ephemeris[Daily broadcast ephemeris]
+    Setup[setup_gnss_lab.sh]
     Serial[PySerial receiver port]
     Decoder[NMEA decoder<br/>GGA / GLL / RMC / GSV]
     SDRTools[Optional SDR CLI tools]
@@ -47,8 +52,14 @@ flowchart TD
     Entry --> Window
     Window --> SimTab
     Window --> RxTab
+    Window --> Appearance
     SimTab <--> Controller
     RxTab <--> Controller
+    Appearance --> Theme
+    Appearance --> Controller
+    Setup -. initial download .-> Ephemeris
+    Controller -. manual refresh .-> Ephemeris
+    Ephemeris --> IQ
     RxTab --> Map
     Map -. optional network tiles .-> Tiles
     Controller --> Serial
@@ -76,7 +87,8 @@ flowchart TD
 `src/gnss_lab/main.py` configures logging and imports `MainWindow`. The window
 builds the Tkinter notebook and creates one `SdrGnssController`. The first tab
 uses that controller for scenario/slot controls; the second tab registers its
-callback for receiver state.
+callback for receiver state; the third tab applies theme, texture, and font
+settings and can request an ephemeris refresh.
 
 The entry point currently also constructs a PySide6 `QApplication` and an
 `AppController`, then invokes the Tkinter window's `show()` before entering the
@@ -101,14 +113,21 @@ the separate `NmeaParser` module.
 
 ### 4.3 Scenario/SDR data path (first tab)
 
-1. `SimulatorTab` reads user-entered coordinates, time, and slot settings.
+1. `SimulatorTab` reads user-entered coordinates, duration, and slot settings.
+   Device scanning invokes `bladeRF-cli -p` and `hackrf_info` when available;
+   if it finds no device, the current implementation returns bladeRF placeholder
+   choices rather than an empty list.
 2. It calls `SdrGnssController.set_location_and_time` and
    `configure_slot`.
 3. Connect/start/stop actions update controller status and telemetry.
-4. Starting a scenario prepares IQ data. External simulator programs are used
-   only when their binaries/data are discoverable; internal generation is a
-   fallback.
-5. When Dry Run is disabled, the controller may launch vendor SDR tools.
+4. The controller derives the target constellation set from enabled slots and
+   prepares IQ files for those selected signals. It uses discoverable external
+   simulator binaries and navigation data where supported; otherwise its
+   internal synthetic-sample generator is a fallback.
+5. The third tab's refresh action runs `update_ephemeris` on a worker thread.
+   The Linux/macOS setup script also attempts an initial download. Neither
+   path makes ephemeris download an automatic application-startup operation.
+6. When Dry Run is disabled, the controller may launch vendor SDR tools.
    Telemetry is emitted on a background loop and applied by the tab.
 
 This code path is capable of radio transmission. It must only be used in an
@@ -120,10 +139,11 @@ authorized, shielded laboratory environment.
 
 | File | Purpose |
 |---|---|
-| `.gitignore` | Excludes Python caches/environments and generated IQ outputs from version control. |
-| `README.md` | Project summary, setup, receiver quick start, and links to documentation. |
+| `.gitignore` | Excludes Python caches/environments, generated IQ output/cache, and downloaded ephemeris from version control. |
+| `README.md` | Project features, setup, ephemeris/IQ behavior, safety boundary, and documentation links. |
 | `requirements.txt` | Python dependency declarations. |
 | `run.sh` | Linux/macOS launcher; sets `PYTHONPATH` to `src` and starts the Python module. |
+| `setup_gnss_lab.sh` | Linux/macOS setup helper; installs Python requirements and attempts to download daily broadcast ephemeris. |
 | `generate_iq_bins.py` | Standalone NumPy-based IQ file generator. It is not invoked by the active controller. |
 | `gps_l1.bin` | Present locally as a generated IQ binary; intentionally not tracked. |
 | `sec_l1.bin` | Present locally as a generated IQ binary; intentionally not tracked. |
@@ -169,9 +189,11 @@ authorized, shielded laboratory environment.
 | File | Purpose |
 |---|---|
 | `src/gnss_lab/gui/__init__.py` | GUI package marker. |
-| `src/gnss_lab/gui/main_window.py` | Active Tkinter top-level window; assembles `SimulatorTab` and `ReceiverF9pTab` as tabs and shares an `SdrGnssController`. |
+| `src/gnss_lab/gui/main_window.py` | Active Tkinter top-level window; assembles simulator, receiver, and appearance/ephemeris tabs and shares an `SdrGnssController`. |
 | `src/gnss_lab/gui/simulator_tab.py` | Active first tab: coordinate/time inputs, SDR slot setup, dry-run/connect/start/stop controls, telemetry labels, and target map. |
 | `src/gnss_lab/gui/map_widget.py` | Active map and receiver UI: `LiveMapWidget` and second-tab `ReceiverF9pTab`; includes optional tile/map rendering and serial receiver status display. |
+| `src/gnss_lab/gui/theme.py` | Active Tkinter dark themes, ttk styling, font scaling, and background textures. |
+| `src/gnss_lab/gui/splash_screen.py` | Ephemeris-update progress splash window. |
 | `src/gnss_lab/gui/receiver_tab.py` | Older PySide6 receiver UI backed by `AppController`; currently not imported by the active window and imports `MapPanel`, which is not defined in `map_widget.py`. |
 | `src/gnss_lab/gui/styles.py` | PySide6 dark-theme stylesheet string; not applied by the active Tkinter window. |
 
@@ -201,4 +223,12 @@ authorized, shielded laboratory environment.
   richer map rendering.
 - Hardware paths may call external SDR CLI tools. Availability and compatibility
   are not guaranteed by the Python package install.
+- Device discovery depends on the vendor CLI tools. If discovery returns no
+  devices, the current UI offers bladeRF placeholder entries; these are not
+  evidence of connected hardware.
+- `setup_gnss_lab.sh` uses POSIX shell commands and is intended for Linux/macOS.
+  Its ephemeris download can fail if the network is unavailable or CDDIS
+  requires authentication. The UI also offers an explicit refresh action.
+- `data/iq_cache/` and `data/ephemeris/` contain generated/downloaded runtime
+  files and are excluded from source control.
 - The source contains no automated tests.
