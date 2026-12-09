@@ -88,6 +88,8 @@ Generated IQ files and caches are local runtime data and are excluded from Git.
 - [System overview and operating flow](docs/SYSTEM_OVERVIEW.md)
 - [Software Requirements Specification](docs/SRS.md)
 - [Software architecture and file inventory](docs/SOFTWARE_ARCHITECTURE.md)
+- [Testing guide](docs/TESTING.md)
+- [Latest test execution report](docs/TEST_REPORT.md)
 - [Standalone Mermaid architecture diagram](docs/diagrams/software-architecture.mmd)
 
 ## Operational safety
